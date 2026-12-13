@@ -68,10 +68,10 @@ const TAGS = [
   ['Phân bổ nước giặt tự động', /phan bo|tu dong (cho|cap) nuoc giat|auto ?dos|autodos/],
   ['Bơm nhiệt', /bom nhiet|heat ?pump/],
   ['Side by side', /side ?by ?side|sbs/],
-  ['4 cánh', /4 canh|4 cua|multi ?door|french ?door/],
-  ['3 cánh', /3 canh|3 cua/],
-  ['2 cánh', /2 canh|2 cua/],
-  ['1 cánh', /1 canh|1 cua/],
+  ['4 cánh', /4 canh|4 cua|so canh: ?4|multi ?door|french ?door/],
+  ['3 cánh', /3 canh|3 cua|so canh: ?3/],
+  ['2 cánh', /2 canh|2 cua|so canh: ?2/],
+  ['1 cánh', /1 canh|1 cua|so canh: ?1/],
   ['Ngăn đá dưới', /ngan da duoi|bottom ?freezer/],
   ['Ngăn đông mềm', /dong mem|cap dong mem|prime ?fresh/],
   ['Làm đá tự động', /lam da tu dong|auto ?ice|ice ?maker/],
@@ -81,7 +81,9 @@ const TAGS = [
 ];
 export function tagsOf(text) {
   const s = fold(text);
-  return TAGS.filter(([, re]) => re.test(s)).map(([t]) => t);
+  // "Inverter: Không" / "Inverter: (chưa xác nhận)" thì không gắn nhãn Inverter.
+  const noInv = /inverter: ?(khong|\(chua)/.test(s);
+  return TAGS.filter(([t, re]) => re.test(s) && !(t === 'Inverter' && noInv)).map(([t]) => t);
 }
 
 export const isBlocked = note => /khong\s*(duoc\s*)?gui\s*gia/.test(fold(note));
