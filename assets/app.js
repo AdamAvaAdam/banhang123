@@ -109,7 +109,10 @@ $('more').firstChild.onclick = () => { S.limit += 120; render(); };
 const cleanName = t => t.replace(/[`'’]+$/, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
 const defaultProg = it => it.programs.find(p => p.le) || it.programs[0];
 function stockBadge(it) {
-  if (it.tonSo == null) return el('span', { class: 'stock unk', title: 'Không có trong bảng tồn' }, it.ton || 'Tồn ?');
+  if (it.tonSo == null) {
+    if (/^c[oó]$/i.test(it.ton.trim())) return el('span', { class: 'stock' }, 'Có nhiều hàng');
+    return el('span', { class: 'stock unk', title: it.ton ? 'Trạng thái tồn trong Sheets' : 'Không có trong bảng tồn' }, it.ton || 'Tồn chưa rõ');
+  }
   return el('span', { class: 'stock' + (it.tonSo > 0 ? '' : ' zero') }, it.tonSo > 0 ? 'Tồn ' + it.tonSo.toLocaleString('vi-VN') : 'Hết hàng');
 }
 function progRow(it, p) {
