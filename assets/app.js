@@ -163,6 +163,18 @@ function render() {
 // ---------- Link xem giá cho khách ----------
 function renderCart() { $('selCount').textContent = S.sel.size; $('cart').hidden = S.sel.size === 0; document.body.classList.toggle('has-cart', S.sel.size > 0); }
 $('selClear').onclick = () => { S.sel.clear(); renderCart(); render(); };
+$('selNone').onclick = () => { S.sel.clear(); renderCart(); render(); };
+// Chọn tất cả: mỗi mã đang lọc chọn mức giá mặc định (giá lẻ, hoặc giá mới nhất); bỏ qua dòng "Không gửi giá".
+$('selAll').onclick = () => {
+  let n = 0;
+  for (const it of filtered()) {
+    if (it.programs.some(p => S.sel.has(it.ma + '|' + p.id))) continue;
+    const p = it.programs.find(x => x.le && !x.cam) || it.programs.find(x => !x.cam);
+    if (p) { S.sel.set(it.ma + '|' + p.id, { n: cleanName(it.ten), p: p.gia }); n++; }
+  }
+  renderCart(); render();
+  toast(`Đã chọn thêm ${n} mã` + (S.sel.size > 40 ? ' — mỗi link khách tối đa 40 dòng, lọc bớt trước khi tạo link' : ''));
+};
 $('makeLink').onclick = () => {
   $('lkList').replaceChildren(...[...S.sel.values()].map(x => el('div', { class: 'pv' }, el('span', {}, x.n), el('b', {}, vnd(x.p)))));
   $('lkResult').replaceChildren(); $('lkErr').textContent = ''; $('lkForm').hidden = false; $('lkCreate').hidden = false;
@@ -178,6 +190,7 @@ $('lkCreate').onclick = async () => {
     const pw = $('lkPass').value; if (!pw) { $('lkErr').textContent = 'Nhập mật khẩu.'; return; }
     key = linkKeyOf(pw);
   }
+  if (S.sel.size > 40) { $('lkErr').textContent = `Đang chọn ${S.sel.size} dòng; mỗi link tối đa 40. Bỏ bớt rồi tạo lại.`; return; }
   const count = Math.max(1, Math.min(50, parseInt($('lkCount').value, 10) || 1));
   $('lkCreate').disabled = true; $('lkCreate').textContent = 'Đang tạo…';
   try {

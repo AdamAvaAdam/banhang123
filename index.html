@@ -35,7 +35,7 @@
       <select id="sort" aria-label="Sắp xếp"><option value="">Xếp theo hãng</option><option value="price">Giá thấp → cao</option><option value="priceDesc">Giá cao → thấp</option><option value="stock">Tồn nhiều trước</option><option value="new">CT mới trước</option></select>
       <button id="resetF" class="ghost small">Xóa lọc</button>
     </div>
-    <div class="status"><span id="count"></span><span id="dataTime"></span><button id="reload" class="ghost small">Tải lại</button></div>
+    <div class="status"><span id="count"></span><span id="dataTime"></span><button id="selAll" class="ghost small" type="button">Chọn tất cả</button><button id="selNone" class="ghost small" type="button">Bỏ chọn tất cả</button><button id="reload" class="ghost small">Tải lại</button></div>
     <div id="warn" class="warn" hidden></div>
   </div>
   <div id="list" class="list"></div>
@@ -48,7 +48,7 @@
 <dialog id="dlgLink">
   <form method="dialog">
     <h2>Link xem giá cho khách</h2>
-    <p class="muted">Khách chỉ thấy tên hàng và giá, không có tên công ty, người gửi hay ngày giờ. Phải giữ nút mới hiện giá. Mở rồi thì 20 phút sau tự đóng; chưa mở thì 5 tiếng sau tự đóng.</p>
+    <p class="muted">Khách chỉ thấy tên hàng và giá, không có tên công ty, người gửi hay ngày giờ. Mở rồi thì 20 phút sau tự đóng; chưa mở thì 5 tiếng sau tự đóng.</p>
     <div id="lkList" class="preview"></div>
     <div id="lkForm">
       <label>Số link (mỗi khách một link)<input id="lkCount" type="number" min="1" max="50" value="1" inputmode="numeric"></label>

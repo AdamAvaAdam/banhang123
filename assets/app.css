@@ -57,7 +57,7 @@ h2{font-size:17px;margin:0 0 6px}h3{font-size:15px;margin:18px 0 4px}
 .range span{color:var(--muted)}
 .status{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}
 .status #count{font-weight:600;color:var(--ink)}
-.status button{margin-left:auto}
+.status #selAll{margin-left:auto}
 
 /* Mã hàng */
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,500px),1fr));gap:10px}

@@ -11,4 +11,4 @@ Trang tĩnh (GitHub Pages, tên miền banhang.workshub.cloud): tìm kiếm, b�
 ## Link xem giá cho khách (Google Apps Script)
 - Mã ở `apps-script/` (Code.gs + Xem.html), cài vào file Google Sheets: Tiện ích mở rộng → Apps Script → Triển khai → Ứng dụng web (Thực thi: Tôi; Truy cập: Bất kỳ ai). Dán địa chỉ /exec vào `LINK_API` trong `assets/app.js`.
 - `KHOA` trong Code.gs = mã suy ra từ mật khẩu đăng nhập (không ghi mật khẩu); bản trong repo để trống.
-- Khách chỉ thấy tên hàng + giá, giữ nút mới hiện giá. Chưa mở: đóng sau 5 tiếng; đã mở: đóng sau 20 phút.
+- Khách thấy ngay tên hàng + giá (chuyển app thì che). Chưa mở: đóng sau 5 tiếng; đã mở: đóng sau 20 phút.
