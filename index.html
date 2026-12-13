@@ -1,12 +1,34 @@
 <!doctype html>
-<html lang="vi">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<title>Bảng giá sản phẩm</title>
-<meta http-equiv="refresh" content="0; url=./banggia/">
-<script>location.replace(new URL('./banggia/',location.href));</script>
-</head>
-<body><p><a href="./banggia/">Xem bảng giá sản phẩm</a></p></body>
-</html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><title>Tra cứu hàng hóa</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/app.css">
+</head><body>
+<header class="bar">
+  <div class="logo">VT</div>
+  <div class="brandname">Tra cứu hàng hóa</div>
+</header>
+<section class="page">
+  <div class="tools">
+    <div class="search"><input id="q" type="search" placeholder="Tìm tên, model, thông số… (VD: tủ 4 cánh inverter)" autocomplete="off"><button id="qClear" class="x" hidden aria-label="Xóa">×</button></div>
+    <div class="chips" id="brandChips"></div>
+    <button id="fToggle" class="ghost small ftoggle" type="button">Bộ lọc</button>
+    <div class="filters">
+      <select id="group" aria-label="Ngành hàng"><option value="">Mọi ngành hàng</option></select>
+      <select id="tag" aria-label="Dòng / tính năng"><option value="">Mọi dòng / tính năng</option></select>
+      <select id="stockF" aria-label="Tồn kho"><option value="">Mọi tồn</option><option value="in" selected>Còn hàng</option><option value="out">Hết hàng</option></select>
+      <select id="progF" aria-label="Chương trình"><option value="">Mọi chương trình</option><option value="moi">CT mới hôm nay</option><option value="giamsau">Giảm sâu</option><option value="nhieu">Có nhiều mức giá</option></select>
+      <div class="range"><input id="pMin" inputmode="decimal" placeholder="Giá từ (triệu)"><span>–</span><input id="pMax" inputmode="decimal" placeholder="đến (triệu)"></div>
+      <input id="ct" placeholder="Mã CT / ghi chú" aria-label="Mã chương trình">
+      <select id="sort" aria-label="Sắp xếp"><option value="">Xếp theo hãng</option><option value="price">Giá thấp → cao</option><option value="priceDesc">Giá cao → thấp</option><option value="stock">Tồn nhiều trước</option><option value="new">CT mới trước</option></select>
+      <button id="resetF" class="ghost small">Xóa lọc</button>
+    </div>
+    <div class="status"><span id="count"></span><span id="dataTime"></span><button id="reload" class="ghost small">Tải lại</button></div>
+    <div id="warn" class="warn" hidden></div>
+  </div>
+  <div id="list" class="list"></div>
+  <div id="more" class="more" hidden><button class="ghost">Xem thêm</button></div>
+</section>
+<div id="toast" class="toast" hidden></div>
+<script type="module" src="assets/app.js"></script>
+</body></html>

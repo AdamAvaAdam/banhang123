@@ -1,9 +1,8 @@
-// Đọc 3 tab Google Sheets đã xuất bản (Tồn, Giá–chương trình, Thông số) và ghép theo mã.
+// Dùng chung cho trình duyệt và bộ kiểm thử. Đọc 3 tab Google Sheets đã xuất bản (Tồn, Giá–chương trình, Thông số) và ghép theo mã.
 // Giữ đúng cách ghép của app cũ (Sales Pro V16.6): cột 0 = mã ở cả 3 tab;
 // tồn ở cột 3; thông số ở cột 2; bảng giá theo mẫu 9 cột Bravo:
 // Mã | Tên | Model | Giá gốc | Chiết khấu | Giá cuối | Ngày HL | Mã CT | Ghi chú.
 // Nếu dòng đầu có tiêu đề thì dò cột theo tên tiêu đề.
-import crypto from 'node:crypto';
 
 export function parseCSV(text) {
   const rows = []; let row = [], cur = '', q = false;
@@ -94,7 +93,9 @@ export function customerNote(note) {
 }
 
 function progId(code, p) {
-  return crypto.createHash('sha1').update([code, p.gia, p.maCT, p.ngay, p.ghiChu].join('|')).digest('base64url').slice(0, 10);
+  let h = 2166136261; const s = [code, p.gia, p.maCT, p.ngay, p.ghiChu].join('|');
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(36);
 }
 
 export function buildCatalog({ stockCsv, priceCsv, specsCsv }, now = new Date()) {

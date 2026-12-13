@@ -1,0 +1,8 @@
+# Tra cứu hàng hóa Việt Tuấn
+
+Trang tĩnh (GitHub Pages, tên miền banhang.workshub.cloud): tìm kiếm, bộ lọc, thông số và chương trình giá.
+
+- Nguồn: 3 tab Google Sheets đã xuất bản (Tồn, Giá–chương trình, Thông số) như app Sales Pro cũ; link ở đầu `assets/app.js`.
+- Ghép theo mã: tồn cột D, thông số cột C, bảng giá mẫu 9 cột Bravo (Mã | Tên | Model | Giá gốc | CK | Giá cuối | Ngày | Mã CT | Ghi chú).
+- Không đọc được Sheets thì hiện dữ liệu lần trước lưu trên máy.
+- Kiểm thử: `node --test test/*.test.mjs`
