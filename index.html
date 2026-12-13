@@ -35,7 +35,7 @@
       <select id="sort" aria-label="Sắp xếp"><option value="">Xếp theo hãng</option><option value="price">Giá thấp → cao</option><option value="priceDesc">Giá cao → thấp</option><option value="stock">Tồn nhiều trước</option><option value="new">CT mới trước</option></select>
       <button id="resetF" class="ghost small">Xóa lọc</button>
     </div>
-    <div class="status"><span id="count"></span><span id="dataTime"></span><button id="pickList" class="ghost small" type="button">Chọn nhiều mã</button><button id="selAll" class="ghost small" type="button">Chọn tất cả</button><button id="selNone" class="ghost small" type="button">Bỏ chọn tất cả</button><button id="reload" class="ghost small">Tải lại</button></div>
+    <div class="status"><span id="count"></span><span id="dataTime"></span><button id="selAll" class="ghost small" type="button">Chọn tất cả</button><button id="selNone" class="ghost small" type="button">Bỏ chọn tất cả</button><button id="reload" class="ghost small">Tải lại</button></div>
     <div id="warn" class="warn" hidden></div>
   </div>
   <div id="list" class="list"></div>
@@ -43,7 +43,7 @@
 </section>
 <footer class="cart" id="cart" hidden>
   <div><b id="selCount">0</b> mức giá đã chọn <button id="selClear" class="link" type="button">Bỏ chọn</button></div>
-  <div class="cart-actions"><button id="copyZalo" class="ghost" type="button">Copy gửi Zalo (chữ)</button><button id="makeLink" type="button">Tạo link xem giá cho khách</button></div>
+  <div class="cart-actions"><button id="copyZalo" type="button">Gửi tin nhắn</button><button id="makeLink" type="button">Gửi link</button></div>
 </footer>
 <dialog id="dlgLink">
   <form method="dialog">
@@ -57,15 +57,6 @@
     <div id="lkResult"></div>
     <p id="lkErr" class="error"></p>
     <div class="actions end"><button value="cancel" class="ghost">Đóng</button><button type="button" id="lkCreate">Tạo link</button></div>
-  </form>
-</dialog>
-<dialog id="dlgPick">
-  <form method="dialog">
-    <h2>Chọn nhiều mã</h2>
-    <p class="muted">Dán danh sách mã hàng hoặc model, mỗi mã một dòng (hoặc cách nhau dấu phẩy). Mỗi mã chọn giá lẻ.</p>
-    <textarea id="plText" rows="7" placeholder="GR-RF677WI-PMV&#10;EWF1023P5SC&#10;AH-X9ZEW"></textarea>
-    <p id="plMsg" class="muted"></p>
-    <div class="actions end"><button value="cancel" class="ghost">Đóng</button><button type="button" id="plGo">Chọn</button></div>
   </form>
 </dialog>
 <div id="toast" class="toast" hidden></div>

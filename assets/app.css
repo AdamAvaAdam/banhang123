@@ -57,7 +57,7 @@ h2{font-size:17px;margin:0 0 6px}h3{font-size:15px;margin:18px 0 4px}
 .range span{color:var(--muted)}
 .status{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}
 .status #count{font-weight:600;color:var(--ink)}
-.status #pickList{margin-left:auto}
+.status #selAll{margin-left:auto}
 
 /* Mã hàng */
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,500px),1fr));gap:10px}
@@ -163,3 +163,4 @@ body.locked .lockbtn{display:none}
 .lockbtn{margin-left:auto;background:rgba(255,255,255,.12)!important;color:#fff!important;border:0!important}
 .lkrow{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;margin-top:6px}
 .lkrow input{font-size:12.5px;padding:7px 8px}
+.cart-actions button{min-width:150px}

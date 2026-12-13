@@ -174,24 +174,7 @@ $('copyZalo').onclick = () => {
     t += `${++i}. ${n}\n`;
     for (const r of ps) t += `   • ${vnd(r.p)}${r.ct ? ' – CT ' + r.ct : ''}${r.kh ? ' – ' + r.kh : ''}\n`;
   }
-  copy(t.trim(), `Đã copy ${rows.length} dòng giá, dán vào Zalo`);
-};
-// Chọn theo danh sách mã / model dán vào (mỗi dòng hoặc cách nhau bằng dấu phẩy).
-$('pickList').onclick = () => { $('plText').value = ''; $('plMsg').textContent = ''; $('dlgPick').showModal(); $('plText').focus(); };
-$('plGo').onclick = () => {
-  const norm = x => fold(x).replace(/[^a-z0-9]/g, '');
-  const wants = $('plText').value.split(/[\n,;\t]+/).map(x => x.trim()).filter(Boolean);
-  const miss = []; let n = 0;
-  for (const w of wants) {
-    const q = norm(w); if (q.length < 3) { miss.push(w); continue; }
-    let hits = S.items.filter(it => norm(it.ma) === q || norm(it.model) === q);
-    if (!hits.length) hits = S.items.filter(it => norm(it.ma).includes(q) || norm(it.model).includes(q) || norm(it.ten).includes(q));
-    if (!hits.length || hits.length > 5) { miss.push(w + (hits.length > 5 ? ` (khớp ${hits.length} mã, ghi cụ thể hơn)` : '')); continue; }
-    for (const it of hits) { const p = pickDefault(it); if (p && !it.programs.some(x => S.sel.has(it.ma + '|' + x.id))) { S.sel.set(it.ma + '|' + p.id, selEntry(it, p)); n++; } }
-  }
-  renderCart(); render();
-  $('plMsg').textContent = `Đã chọn thêm ${n} mã.` + (miss.length ? ` Không tìm thấy: ${miss.join(', ')}` : '');
-  if (!miss.length) setTimeout(() => $('dlgPick').close(), 700);
+  copy(t.trim(), `Đã copy tin nhắn ${rows.length} dòng giá — dán vào Zalo để gửi`);
 };
 function renderCart() { $('selCount').textContent = S.sel.size; $('cart').hidden = S.sel.size === 0; document.body.classList.toggle('has-cart', S.sel.size > 0); }
 $('selClear').onclick = () => { S.sel.clear(); renderCart(); render(); };
