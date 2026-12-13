@@ -1,12 +1,18 @@
 // Tra cứu hàng hóa: đọc 3 tab Google Sheets đã xuất bản (như app Sales Pro cũ), ghép tồn – giá – thông số theo mã.
 import { buildCatalog } from './sheets.mjs';
+import { open as unlockBox } from './lock.mjs';
 
-const BASE = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vS1k5jVGEaXBRv9EOrUqSiTDJ7IrwWHIsTl3KrnYWArTrpZ17gLORwN06RqLUI6Y7My_Xs6OL6Es1Bl/pub';
-const SRC = {
-  stockCsv: BASE + '?gid=656473693&single=true&output=csv',
-  priceCsv: BASE + '?gid=1327420648&single=true&output=csv',
-  specsCsv: BASE + '?gid=1649169229&single=true&output=csv',
-};
+// Link Sheets được mã hóa bằng mật khẩu đăng nhập (assets/lock.mjs); không có mật khẩu thì không đọc được.
+const BOX = {"salt": "80741f6056a5a405d6b08b6386e4bcb6", "check": "5689186c2970f0e0", "data": "24f4f25c676497d89d380744da9b36a5b3f62f7ba1d4d8788c12dcd75a84343453db99806d0c7896e5dcd8e3f0a39cd6d4b7d2b427ae8927de054a4ca6ec158099c2da02cef4ac5e128831c85a62f83641aedb9210b37862db433b7892acc79b35c7f200a0a235dac5e50de88fbc5cd809c3bb039beee009fbe7a34fedd4fd2100d92c"};
+const KEY = 'vt-tracuu-k';
+let SRC = null;
+function setSources(base) {
+  SRC = {
+    stockCsv: base + '?gid=656473693&single=true&output=csv',
+    priceCsv: base + '?gid=1327420648&single=true&output=csv',
+    specsCsv: base + '?gid=1649169229&single=true&output=csv',
+  };
+}
 const CACHE = 'vt-tracuu-v1';
 
 const $ = id => document.getElementById(id);
@@ -146,6 +152,25 @@ function render() {
   $('more').hidden = list.length <= S.limit;
 }
 
-load();
-document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (load.at || 0) > 5 * 60e3) { load.at = Date.now(); load(); } });
+// ---------- Mật khẩu ----------
+function start() { document.body.classList.remove('locked'); $('gate').hidden = true; load(); }
+$('gateForm').onsubmit = e => {
+  e.preventDefault();
+  const btn = $('gateGo'); btn.disabled = true; $('gateMsg').textContent = '';
+  setTimeout(() => {
+    const base = unlockBox(BOX, $('gatePass').value);
+    btn.disabled = false;
+    if (!base) { $('gateMsg').textContent = 'Sai mật khẩu.'; $('gatePass').select(); return; }
+    try { localStorage.setItem(KEY, base); } catch {}
+    setSources(base); start();
+  }, 30);
+};
+$('lockBtn').onclick = () => {
+  try { localStorage.removeItem(KEY); localStorage.removeItem(CACHE); } catch {}
+  location.reload();
+};
+let savedBase = null; try { savedBase = localStorage.getItem(KEY); } catch {}
+if (savedBase && /^https:\/\/docs\.google\.com\//.test(savedBase)) { setSources(savedBase); start(); }
+else { $('gate').hidden = false; $('gatePass').focus(); }
+document.addEventListener('visibilitychange', () => { if (SRC && !document.hidden && Date.now() - (load.at || 0) > 5 * 60e3) { load.at = Date.now(); load(); } });
 load.at = Date.now();

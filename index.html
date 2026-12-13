@@ -3,11 +3,23 @@
 <meta name="robots" content="noindex,nofollow"><title>Tra cứu hàng hóa</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="assets/app.css">
-</head><body>
+</head><body class="locked">
 <header class="bar">
   <div class="logo">VT</div>
   <div class="brandname">Tra cứu hàng hóa</div>
+  <button id="lockBtn" class="ghost small lockbtn" type="button" title="Đăng xuất trên máy này">Đăng xuất</button>
 </header>
+<div id="gate" class="gate" hidden>
+  <form id="gateForm" class="login-card" autocomplete="on">
+    <div class="logo">VT</div>
+    <h1>Tra cứu hàng hóa</h1>
+    <p class="muted">Nhập mật khẩu để xem hàng, giá và chương trình.</p>
+    <input type="text" name="username" value="vt-tracuu" autocomplete="username" hidden>
+    <label>Mật khẩu<input id="gatePass" type="password" autocomplete="current-password" required></label>
+    <button id="gateGo" type="submit">Đăng nhập</button>
+    <p id="gateMsg" class="error" role="alert"></p>
+  </form>
+</div>
 <section class="page">
   <div class="tools">
     <div class="search"><input id="q" type="search" placeholder="Tìm tên, model, thông số… (VD: tủ 4 cánh inverter)" autocomplete="off"><button id="qClear" class="x" hidden aria-label="Xóa">×</button></div>

@@ -34,3 +34,10 @@ test('ghi chú cho khách bỏ báo mồm và không gửi giá', () => {
   assert.equal(customerNote('Gói 3 chiếc — Báo mồm'), 'Gói 3 chiếc');
   assert.equal(customerNote('Không gửi giá cho khách'), '');
 });
+
+test('khóa mật khẩu: đúng thì mở được, sai thì không', async () => {
+  const { seal, open } = await import('../assets/lock.mjs');
+  const box = seal('https://docs.google.com/x', 'dung-thu', '00112233445566778899aabbccddeeff');
+  assert.equal(open(box, 'dung-thu'), 'https://docs.google.com/x');
+  assert.equal(open(box, 'sai'), null);
+});
