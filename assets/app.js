@@ -1,5 +1,5 @@
 // Tra cứu hàng hóa: đọc 3 tab Google Sheets đã xuất bản (như app Sales Pro cũ), ghép tồn – giá – thông số theo mã.
-import { buildCatalog } from './sheets.mjs';
+import { buildCatalog, FEATURES } from './sheets.mjs';
 import { open as unlockBox, sha256 } from './lock.mjs';
 
 // Link Sheets được mã hóa bằng mật khẩu đăng nhập (assets/lock.mjs); không có mật khẩu thì không đọc được.
@@ -40,7 +40,7 @@ async function copy(t, msg) {
   toast(msg || 'Đã copy');
 }
 
-const S = { items: [], brand: '', limit: 80, open: new Set(), specOpen: new Set(), sel: new Map() };
+const S = { items: [], brand: '', limit: 80, open: new Set(), specOpen: new Set(), sel: new Map(), feat: new Set() };
 
 function useCatalog(c, at, note) {
   S.items = c.items;
@@ -79,25 +79,38 @@ function buildFilters() {
   bc.append(chip('Tất cả', ''), ...Object.keys(brands).sort((a, b) => (a === 'Khác') - (b === 'Khác') || brands[b] - brands[a]).map(b => chip(`${b} ${brands[b]}`, b)));
   const scope = S.items.filter(i => !S.brand || i.brand === S.brand);
   fill($('group'), 'Mọi ngành hàng', count(scope.map(i => i.group)));
-  fill($('tag'), 'Mọi dòng / tính năng', count(scope.flatMap(i => i.tags)));
 }
 function fill(sel, first, counts) {
   const cur = sel.value; sel.replaceChildren(el('option', { value: '' }, first));
   for (const k of Object.keys(counts).sort((a, b) => a.localeCompare(b, 'vi'))) sel.append(el('option', { value: k }, `${k} (${counts[k]})`));
   sel.value = counts[cur] ? cur : '';
 }
-function filtered() {
-  const words = fold($('q').value).split(/\s+/).filter(Boolean);
-  const g = $('group').value, t = $('tag').value, st = $('stockF').value, pf = $('progF').value, ct = fold($('ct').value.trim());
+// Lọc mọi điều kiện, trừ nhóm tính năng `skip` (để đếm số lượng cho từng nút tính năng).
+function matches(i, skip) {
+  const words = S._words, g = $('group').value, inv = $('invF').value, st = $('stockF').value, pf = $('progF').value, ct = S._ct, min = S._min, max = S._max;
+  if (S.brand && i.brand !== S.brand) return false;
+  if (g && i.group !== g) return false;
+  if (inv && i.inv !== inv) return false;
+  if (!words.every(w => i._s.includes(w))) return false;
+  if (st && !(st === 'in' ? (i.tonSo == null ? i.ton !== '' && i.ton !== '0' : i.tonSo > 0) : (i.tonSo != null && i.tonSo <= 0))) return false;
+  if (pf && !(pf === 'moi' ? i.moi : pf === 'giamsau' ? i.giamSau : i.programs.length > 1)) return false;
+  if (ct && !i.programs.some(p => fold(p.maCT + ' ' + p.ghiChu).includes(ct))) return false;
+  if (min != null && !i.programs.some(p => p.gia >= min)) return false;
+  if (max != null && !i.programs.some(p => p.gia <= max)) return false;
+  // Tính năng: cùng nhóm là HOẶC, khác nhóm là VÀ.
+  const byGroup = {};
+  for (const f of S.feat) { const n = f.split('|')[0]; if (n !== skip) (byGroup[n] ||= []).push(f); }
+  return Object.values(byGroup).every(fs => fs.some(f => i.feats.includes(f)));
+}
+function prep() {
+  S._words = fold($('q').value).split(/\s+/).filter(Boolean);
+  S._ct = fold($('ct').value.trim());
   const tr = v => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n * 1e6 : null; };
-  const min = tr($('pMin').value), max = tr($('pMax').value);
-  const list = S.items.filter(i =>
-    (!S.brand || i.brand === S.brand) && (!g || i.group === g) && (!t || i.tags.includes(t)) &&
-    words.every(w => i._s.includes(w)) &&
-    (!st || (st === 'in' ? (i.tonSo == null ? i.ton !== '' && i.ton !== '0' : i.tonSo > 0) : (i.tonSo != null && i.tonSo <= 0))) &&
-    (!pf || (pf === 'moi' ? i.moi : pf === 'giamsau' ? i.giamSau : i.programs.length > 1)) &&
-    (!ct || i.programs.some(p => fold(p.maCT + ' ' + p.ghiChu).includes(ct))) &&
-    (min == null || i.programs.some(p => p.gia >= min)) && (max == null || i.programs.some(p => p.gia <= max)));
+  S._min = tr($('pMin').value); S._max = tr($('pMax').value);
+}
+function filtered() {
+  prep();
+  const list = S.items.filter(i => matches(i));
   const s = $('sort').value;
   if (s === 'price') list.sort((a, b) => a.giaTu - b.giaTu);
   else if (s === 'priceDesc') list.sort((a, b) => b.giaTu - a.giaTu);
@@ -105,13 +118,48 @@ function filtered() {
   else if (s === 'new') list.sort((a, b) => (b.moi - a.moi) || (b.giamSau - a.giamSau));
   return list;
 }
+// ---------- Nút tính năng theo ngành ----------
+function renderFeat() {
+  const box = $('feat'); box.replaceChildren();
+  const g = $('group').value;
+  const toggle = (cat, f) => {
+    if ($('group').value !== cat) { $('group').value = cat; S.feat.clear(); } // bấm tính năng thì khóa luôn ngành hàng
+    S.feat.has(f) ? S.feat.delete(f) : S.feat.add(f); S.limit = 80; render();
+  };
+  const chipsFor = (cat, groups, withHead) => {
+    const out = [];
+    for (const grp of groups) {
+      const pool = S.items.filter(i => i.group === cat && matches(i, grp.name));
+      const chips = grp.opts.map(([label]) => {
+        const f = grp.name + '|' + label, n = pool.filter(i => i.feats.includes(f)).length, on = S.feat.has(f);
+        return n || on ? el('button', { class: 'chip' + (on ? ' on' : ''), type: 'button', onclick: () => toggle(cat, f) }, `${label} ${n}`) : null;
+      }).filter(Boolean);
+      if (chips.length) out.push(withHead ? chips : el('div', { class: 'frow' }, el('span', { class: 'fname' }, grp.name), el('div', { class: 'chips' }, chips)));
+    }
+    return out;
+  };
+  if (g) {
+    if (!FEATURES[g]) return;
+    const clear = () => { $('group').value = ''; S.feat.clear(); S.limit = 80; render(); };
+    box.append(el('div', { class: 'frow' }, el('span', { class: 'fname' }, 'Ngành hàng'),
+      el('div', { class: 'chips' }, el('button', { class: 'chip on', type: 'button', title: 'Bỏ chọn ngành', onclick: clear }, g + ' ✕'))),
+      ...chipsFor(g, FEATURES[g], false));
+  } else {
+    // Chưa chọn ngành: hiện tính năng của mọi ngành, bấm vào là khóa ngành đó.
+    for (const cat of Object.keys(FEATURES)) {
+      const chips = chipsFor(cat, FEATURES[cat], true).flat();
+      if (chips.length) box.append(el('div', { class: 'frow' }, el('span', { class: 'fname' }, cat), el('div', { class: 'chips' }, chips)));
+    }
+  }
+}
 function activeFilters() {
-  return ['group', 'tag', 'progF', 'sort', 'pMin', 'pMax', 'ct'].filter(id => $(id).value.trim()).length + ($('stockF').value !== 'in' ? 1 : 0);
+  return ['group', 'invF', 'progF', 'sort', 'pMin', 'pMax', 'ct'].filter(id => $(id).value.trim()).length + ($('stockF').value !== 'in' ? 1 : 0) + S.feat.size;
 }
 for (const id of ['q', 'pMin', 'pMax', 'ct']) $(id).addEventListener('input', () => { S.limit = 80; $('qClear').hidden = !$('q').value; render(); });
-for (const id of ['group', 'tag', 'stockF', 'progF', 'sort']) $(id).addEventListener('change', () => { S.limit = 80; render(); });
+for (const id of ['invF', 'stockF', 'progF', 'sort']) $(id).addEventListener('change', () => { S.limit = 80; render(); });
+$('group').addEventListener('change', () => { S.feat.clear(); S.limit = 80; render(); });
 $('qClear').onclick = () => { $('q').value = ''; $('qClear').hidden = true; $('q').focus(); render(); };
-$('resetF').onclick = () => { for (const id of ['q', 'pMin', 'pMax', 'ct']) $(id).value = ''; for (const id of ['group', 'tag', 'progF', 'sort']) $(id).value = ''; $('stockF').value = 'in'; S.brand = ''; buildFilters(); render(); };
+$('resetF').onclick = () => { for (const id of ['q', 'pMin', 'pMax', 'ct']) $(id).value = ''; for (const id of ['group', 'invF', 'progF', 'sort']) $(id).value = ''; $('stockF').value = 'in'; S.brand = ''; S.feat.clear(); buildFilters(); render(); };
 $('reload').onclick = load;
 $('fToggle').onclick = () => document.querySelector('.tools').classList.toggle('showf');
 $('more').firstChild.onclick = () => { S.limit += 120; render(); };
@@ -153,6 +201,7 @@ function card(it) {
 }
 function render() {
   const list = filtered();
+  renderFeat();
   $('count').textContent = `${list.length} / ${S.items.length} mã`;
   const nf = activeFilters(); $('fToggle').textContent = nf ? `Bộ lọc (${nf} đang bật)` : 'Bộ lọc: còn hàng';
   const box = $('list'); box.replaceChildren(...list.slice(0, S.limit).map(card));

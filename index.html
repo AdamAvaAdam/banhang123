@@ -27,7 +27,7 @@
     <button id="fToggle" class="ghost small ftoggle" type="button">Bộ lọc</button>
     <div class="filters">
       <select id="group" aria-label="Ngành hàng"><option value="">Mọi ngành hàng</option></select>
-      <select id="tag" aria-label="Dòng / tính năng"><option value="">Mọi dòng / tính năng</option></select>
+      <select id="invF" aria-label="Inverter"><option value="">Inverter: tất cả</option><option value="co">Có Inverter</option><option value="khong">Không Inverter</option></select>
       <select id="stockF" aria-label="Tồn kho"><option value="">Mọi tồn</option><option value="in" selected>Còn hàng</option><option value="out">Hết hàng</option></select>
       <select id="progF" aria-label="Chương trình"><option value="">Mọi chương trình</option><option value="moi">CT mới hôm nay</option><option value="giamsau">Giảm sâu</option><option value="nhieu">Có nhiều mức giá</option></select>
       <div class="range"><input id="pMin" inputmode="decimal" placeholder="Giá từ (triệu)"><span>–</span><input id="pMax" inputmode="decimal" placeholder="đến (triệu)"></div>
@@ -35,6 +35,7 @@
       <select id="sort" aria-label="Sắp xếp"><option value="">Xếp theo hãng</option><option value="price">Giá thấp → cao</option><option value="priceDesc">Giá cao → thấp</option><option value="stock">Tồn nhiều trước</option><option value="new">CT mới trước</option></select>
       <button id="resetF" class="ghost small">Xóa lọc</button>
     </div>
+    <div id="feat" class="feat"></div>
     <div class="status"><span id="count"></span><span id="dataTime"></span><button id="selAll" class="ghost small" type="button">Chọn tất cả</button><button id="selNone" class="ghost small" type="button">Bỏ chọn tất cả</button><button id="reload" class="ghost small">Tải lại</button></div>
     <div id="warn" class="warn" hidden></div>
   </div>

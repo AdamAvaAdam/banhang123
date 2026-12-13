@@ -41,3 +41,17 @@ test('khóa mật khẩu: đúng thì mở được, sai thì không', async () 
   assert.equal(open(box, 'dung-thu'), 'https://docs.google.com/x');
   assert.equal(open(box, 'sai'), null);
 });
+
+test('bộ lọc Inverter và tính năng theo ngành', async () => {
+  const { inverterOf, featuresOf } = await import('../assets/sheets.mjs');
+  const tl = 'Kiểu: Multi Door | Số cánh: 4 | Inverter: Có | Dung tích: 533 lít | Ngăn đông mềm: Có | Làm đá tự động: Có | Xuất xứ: Trung Quốc';
+  assert.equal(inverterOf('Tủ lạnh', 'Tủ lạnh Toshiba', tl), 'co');
+  assert.deepEqual(featuresOf('Tủ lạnh', tl), ['Kiểu|Multi Door', 'Số cánh|4 cánh trở lên', 'Tiện ích|Ngăn đông mềm', 'Tiện ích|Làm đá tự động', 'Dung tích|Trên 500 lít']);
+  assert.equal(inverterOf('Máy giặt', 'Máy giặt Sharp', 'Loại: Cửa trên | Inverter: Không'), 'khong');
+  assert.equal(inverterOf('Tủ đông', 'Tủ đông Sanaky', 'Inverter: (chưa xác nhận)'), null);
+  assert.equal(inverterOf('Lò vi sóng', 'Lò Inverter', ''), null);
+  const mg = 'Loại: Cửa ngang | Khối lượng giặt: 11.5 kg | Inverter: Có | Truyền động: Truyền động trực tiếp | Tính năng: AutoDose, Giặt hơi nước, Wifi';
+  assert.deepEqual(featuresOf('Máy giặt', mg), ['Loại|Cửa ngang', 'Khối lượng giặt|10–11.5 kg', 'Tiện ích|Giặt hơi nước', 'Tiện ích|Tự động phân bổ nước giặt', 'Tiện ích|Truyền động trực tiếp', 'Tiện ích|Wifi']);
+  assert.deepEqual(featuresOf('Điều hòa', 'Kiểu: Treo tường | Chiều: 2 chiều | Inverter: Có | Công suất: 1.5 HP'), ['Chiều|2 chiều', 'Công suất|1.5 HP']);
+  assert.deepEqual(featuresOf('Tủ đông', 'Kiểu: Tủ đông nằm | Số ngăn: 2 ngăn (đông + mát) | Dung tích sử dụng: 280 lít | Dàn lạnh: Đồng'), ['Kiểu|Tủ nằm', 'Số ngăn|2 ngăn đông + mát', 'Dàn lạnh|Dàn đồng', 'Dung tích|200–350 lít']);
+});

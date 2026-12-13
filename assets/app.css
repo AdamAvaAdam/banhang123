@@ -52,6 +52,12 @@ h2{font-size:17px;margin:0 0 6px}h3{font-size:15px;margin:18px 0 4px}
 .chip,.chips button{flex:none;background:#f1f4f3;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-weight:500;font-size:13px}
 .chip.on,.chips button.on{background:var(--moss);color:#fff;border-color:var(--moss)}
 .filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.feat{margin-top:6px}
+.feat:empty{display:none}
+.frow{display:flex;align-items:center;gap:8px;border-top:1px dashed var(--line);padding-top:2px}
+.frow:first-child{border-top:0}
+.fname{flex:none;width:118px;font-size:12.5px;font-weight:600;color:var(--muted,#5b6b66)}
+.frow .chips{padding:6px 0;flex:1;min-width:0}
 .filters select,.filters input{padding:8px 9px;font-size:13.5px}
 .range{display:flex;align-items:center;gap:4px}
 .range span{color:var(--muted)}
@@ -145,6 +151,7 @@ body.login{display:grid;place-items:center;min-height:100vh;padding:16px;backgro
 @media (max-width:760px){
   .ftoggle{display:block;width:100%;margin-top:8px}
   .filters{grid-template-columns:1fr 1fr;display:none}
+  .fname{width:84px;font-size:12px}
   .tools.showf .filters{display:grid}
   .me button{max-width:96px}
   .tabs button{padding:7px 8px}

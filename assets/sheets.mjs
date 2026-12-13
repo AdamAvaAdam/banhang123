@@ -86,6 +86,74 @@ export function tagsOf(text) {
   return TAGS.filter(([t, re]) => re.test(s) && !(t === 'Inverter' && noInv)).map(([t]) => t);
 }
 
+// ---------- Thông số chuẩn "Khóa: giá trị | …" → bộ lọc tính năng theo ngành ----------
+export function specMap(text) {
+  const m = {};
+  for (const part of String(text || '').split('|')) {
+    const i = part.indexOf(':'); if (i < 0) continue;
+    m[fold(part.slice(0, i)).trim()] = part.slice(i + 1).trim();
+  }
+  return m;
+}
+const num = v => { const n = parseFloat(String(v || '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
+// Inverter: chỉ tính cho các ngành có máy nén/động cơ (Cách A).
+export const INVERTER_GROUPS = ['Điều hòa', 'Tủ lạnh', 'Tủ đông', 'Tủ mát', 'Máy giặt', 'Máy giặt sấy', 'Máy sấy'];
+export function inverterOf(group, ten, thongSo) {
+  if (!INVERTER_GROUPS.includes(group)) return null;
+  const v = fold(specMap(thongSo)['inverter'] || '');
+  if (/^co/.test(v)) return 'co';
+  if (/^khong/.test(v)) return 'khong';
+  if (/chua/.test(v)) return null;
+  return /inverter/.test(fold(ten)) ? 'co' : null; // thông số chưa chuẩn: dựa vào tên hàng
+}
+const has = re => (sp, s) => re.test(s);
+const key = (k, re) => sp => re.test(fold(sp[k] || ''));
+const range = (k, lo, hi) => sp => { const n = num(sp[k]); return n != null && n >= lo && n < hi; };
+const DUNG_TICH = (k = 'dung tich su dung') => ({ name: 'Dung tích', opts: [
+  ['Dưới 200 lít', range(k, 0, 200)], ['200–350 lít', range(k, 200, 350)], ['350–500 lít', range(k, 350, 500)], ['Trên 500 lít', range(k, 500, 1e9)]] });
+const GIAT = [
+  { name: 'Loại', opts: [['Cửa trên', key('loai', /cua tren/)], ['Cửa ngang', key('loai', /cua ngang/)]] },
+  { name: 'Khối lượng giặt', opts: [['Dưới 10 kg', range('khoi luong giat', 0, 10)], ['10–11.5 kg', range('khoi luong giat', 10, 12)], ['12–13.5 kg', range('khoi luong giat', 12, 14)], ['Từ 14 kg', range('khoi luong giat', 14, 1e9)]] },
+  { name: 'Tiện ích', opts: [
+    ['Giặt hơi nước', has(/hoi nuoc|steam/)], ['Giặt nước nóng', has(/nuoc nong|stainmaster\+/)],
+    ['Tự động phân bổ nước giặt', has(/autodose|auto dose|phan bo/)], ['Truyền động trực tiếp', key('truyen dong', /truc tiep/)],
+    ['Siêu bọt khí / ActiveFoam', has(/bot khi|ultra fine bubble|activefoam/)], ['Wifi', has(/wifi/)]] },
+];
+export const FEATURES = {
+  'Điều hòa': [
+    { name: 'Chiều', opts: [['1 chiều', key('chieu', /^1/)], ['2 chiều', key('chieu', /^2/)]] },
+    { name: 'Công suất', opts: ['1', '1.5', '2', '2.5', '3'].map(h => [h + ' HP', sp => num(sp['cong suat']) === Number(h) && /hp/i.test(sp['cong suat'] || '')]) },
+  ],
+  'Tủ lạnh': [
+    { name: 'Kiểu', opts: [['Ngăn đá trên', key('kieu', /ngan da tren/)], ['Ngăn đá dưới', key('kieu', /ngan da duoi/)], ['Side by Side', key('kieu', /side/)], ['Multi Door', key('kieu', /multi/)], ['Mini', key('kieu', /mini/)]] },
+    { name: 'Số cánh', opts: [['1 cánh', range('so canh', 1, 2)], ['2 cánh', range('so canh', 2, 3)], ['3 cánh', range('so canh', 3, 4)], ['4 cánh trở lên', range('so canh', 4, 99)]] },
+    { name: 'Tiện ích', opts: [['Ngăn đông mềm', key('ngan dong mem', /co/)], ['Làm đá tự động', key('lam da tu dong', /co/)], ['Lấy nước ngoài', key('lay nuoc ngoai', /co/)]] },
+    DUNG_TICH('dung tich'),
+  ],
+  'Máy giặt': GIAT,
+  'Máy giặt sấy': GIAT.filter(g => g.name !== 'Loại'),
+  'Máy sấy': [
+    { name: 'Loại', opts: [['Sấy bơm nhiệt', key('loai', /bom nhiet/)], ['Sấy thông hơi', key('loai', /thong hoi/)]] },
+    { name: 'Khối lượng sấy', opts: [['Dưới 9 kg', range('khoi luong say', 0, 9)], ['9–9.5 kg', range('khoi luong say', 9, 10)], ['Từ 10 kg', range('khoi luong say', 10, 1e9)]] },
+  ],
+  'Tủ đông': [
+    { name: 'Kiểu', opts: [['Tủ nằm', key('kieu', /nam/)], ['Nắp kính', key('kieu', /kinh/)], ['Tủ đứng', key('kieu', /dung/)]] },
+    { name: 'Số ngăn', opts: [['1 ngăn đông', key('so ngan', /^1/)], ['2 ngăn đông + mát', key('so ngan', /^2/)]] },
+    { name: 'Dàn lạnh', opts: [['Dàn đồng', key('dan lanh', /dong/)], ['Dàn nhôm', key('dan lanh', /nhom/)]] },
+    DUNG_TICH(),
+  ],
+  'Tủ mát': [
+    { name: 'Số cánh', opts: [['1 cánh', range('so canh', 1, 2)], ['2 cánh', range('so canh', 2, 3)], ['3 cánh', range('so canh', 3, 4)]] },
+    DUNG_TICH(),
+  ],
+};
+// Trả về danh sách "Nhóm|Giá trị" mà sản phẩm có (chỉ trong ngành của nó).
+export function featuresOf(group, thongSo) {
+  const groups = FEATURES[group]; if (!groups) return [];
+  const sp = specMap(thongSo), s = fold(thongSo);
+  return groups.flatMap(g => g.opts.filter(([, f]) => f(sp, s)).map(([label]) => g.name + '|' + label));
+}
+
 export const isBlocked = note => /khong\s*(duoc\s*)?gui\s*gia/.test(fold(note));
 export const isVerbal = note => /bao\s*mom|moi\s*mom|bao\s*mieng/.test(fold(note));
 // Ghi chú cho khách: bỏ phần "báo mồm…" và "không gửi giá…".
@@ -172,6 +240,9 @@ export function buildCatalog({ stockCsv, priceCsv, specsCsv }, now = new Date())
         thongSo, brand: brandOf(ten, code), group: groupOf(ten),
         tags: tagsOf(ten + ' ' + thongSo), programs: [],
       });
+      const it0 = items.get(code);
+      it0.inv = inverterOf(it0.group, ten, thongSo);
+      it0.feats = featuresOf(it0.group, thongSo);
     }
     const it = items.get(code);
     if (!it.programs.some(x => x.id === p.id)) it.programs.push(p);
