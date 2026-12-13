@@ -130,7 +130,7 @@ function progRow(it, p) {
   const badges = [p.moi && el('span', { class: 'b new' }, 'CT mới'), p.giamSau && el('span', { class: 'b down' }, 'Giảm sâu'), p.reNhat && el('span', { class: 'b best' }, 'Rẻ nhất'), p.baoMom && el('span', { class: 'b verbal' }, 'Báo mồm'), p.cam && el('span', { class: 'b ban' }, 'Không gửi giá')];
   const k = it.ma + '|' + p.id;
   const cb = el('input', { type: 'checkbox', checked: S.sel.has(k), disabled: p.cam, title: 'Chọn để gửi khách', 'aria-label': 'Chọn ' + cleanName(it.ten) });
-  cb.onchange = () => { cb.checked ? S.sel.set(k, { n: cleanName(it.ten), p: p.gia }) : S.sel.delete(k); renderCart(); cb.closest('.prog').classList.toggle('on', cb.checked); };
+  cb.onchange = () => { cb.checked ? S.sel.set(k, selEntry(it, p)) : S.sel.delete(k); renderCart(); cb.closest('.prog').classList.toggle('on', cb.checked); };
   return el('label', { class: 'prog' + (p.cam ? ' banned' : '') + (S.sel.has(k) ? ' on' : '') }, cb,
     el('span', { class: 'gia' }, vnd(p.gia)),
     el('span', { class: 'pinfo' },
@@ -161,6 +161,38 @@ function render() {
 }
 
 // ---------- Link xem giá cho khách ----------
+// Dòng đã chọn: n, p gửi lên link khách; ct, kh, bm dùng cho tin Zalo dạng chữ.
+const selEntry = (it, p) => ({ n: cleanName(it.ten), p: p.gia, ct: p.maCT, kh: p.khach, bm: p.baoMom });
+const pickDefault = it => it.programs.find(x => x.le && !x.cam) || it.programs.find(x => !x.cam);
+$('copyZalo').onclick = () => {
+  const rows = [...S.sel.values()]; if (!rows.length) return;
+  const bm = rows.filter(r => r.bm);
+  if (bm.length && !confirm(`Có ${bm.length} dòng ghi chú "Báo mồm":\n${bm.slice(0, 6).map(r => '• ' + r.n).join('\n')}\n\nVẫn copy giá bằng chữ?`)) return;
+  const by = new Map(); for (const r of rows) (by.get(r.n) || by.set(r.n, []).get(r.n)).push(r);
+  let t = '', i = 0;
+  for (const [n, ps] of by) {
+    t += `${++i}. ${n}\n`;
+    for (const r of ps) t += `   • ${vnd(r.p)}${r.ct ? ' – CT ' + r.ct : ''}${r.kh ? ' – ' + r.kh : ''}\n`;
+  }
+  copy(t.trim(), `Đã copy ${rows.length} dòng giá, dán vào Zalo`);
+};
+// Chọn theo danh sách mã / model dán vào (mỗi dòng hoặc cách nhau bằng dấu phẩy).
+$('pickList').onclick = () => { $('plText').value = ''; $('plMsg').textContent = ''; $('dlgPick').showModal(); $('plText').focus(); };
+$('plGo').onclick = () => {
+  const norm = x => fold(x).replace(/[^a-z0-9]/g, '');
+  const wants = $('plText').value.split(/[\n,;\t]+/).map(x => x.trim()).filter(Boolean);
+  const miss = []; let n = 0;
+  for (const w of wants) {
+    const q = norm(w); if (q.length < 3) { miss.push(w); continue; }
+    let hits = S.items.filter(it => norm(it.ma) === q || norm(it.model) === q);
+    if (!hits.length) hits = S.items.filter(it => norm(it.ma).includes(q) || norm(it.model).includes(q) || norm(it.ten).includes(q));
+    if (!hits.length || hits.length > 5) { miss.push(w + (hits.length > 5 ? ` (khớp ${hits.length} mã, ghi cụ thể hơn)` : '')); continue; }
+    for (const it of hits) { const p = pickDefault(it); if (p && !it.programs.some(x => S.sel.has(it.ma + '|' + x.id))) { S.sel.set(it.ma + '|' + p.id, selEntry(it, p)); n++; } }
+  }
+  renderCart(); render();
+  $('plMsg').textContent = `Đã chọn thêm ${n} mã.` + (miss.length ? ` Không tìm thấy: ${miss.join(', ')}` : '');
+  if (!miss.length) setTimeout(() => $('dlgPick').close(), 700);
+};
 function renderCart() { $('selCount').textContent = S.sel.size; $('cart').hidden = S.sel.size === 0; document.body.classList.toggle('has-cart', S.sel.size > 0); }
 $('selClear').onclick = () => { S.sel.clear(); renderCart(); render(); };
 $('selNone').onclick = () => { S.sel.clear(); renderCart(); render(); };
@@ -170,7 +202,7 @@ $('selAll').onclick = () => {
   for (const it of filtered()) {
     if (it.programs.some(p => S.sel.has(it.ma + '|' + p.id))) continue;
     const p = it.programs.find(x => x.le && !x.cam) || it.programs.find(x => !x.cam);
-    if (p) { S.sel.set(it.ma + '|' + p.id, { n: cleanName(it.ten), p: p.gia }); n++; }
+    if (p) { S.sel.set(it.ma + '|' + p.id, selEntry(it, p)); n++; }
   }
   renderCart(); render();
   toast(`Đã chọn thêm ${n} mã` + (S.sel.size > 40 ? ' — mỗi link khách tối đa 40 dòng, lọc bớt trước khi tạo link' : ''));
