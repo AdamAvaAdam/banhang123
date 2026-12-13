@@ -7,3 +7,8 @@ Trang tĩnh (GitHub Pages, tên miền banhang.workshub.cloud): tìm kiếm, b�
 - Ghép theo mã: tồn cột D, thông số cột C, bảng giá mẫu 9 cột Bravo (Mã | Tên | Model | Giá gốc | CK | Giá cuối | Ngày | Mã CT | Ghi chú).
 - Không đọc được Sheets thì hiện dữ liệu lần trước lưu trên máy.
 - Kiểm thử: `node --test test/*.test.mjs`
+
+## Link xem giá cho khách (Google Apps Script)
+- Mã ở `apps-script/` (Code.gs + Xem.html), cài vào file Google Sheets: Tiện ích mở rộng → Apps Script → Triển khai → Ứng dụng web (Thực thi: Tôi; Truy cập: Bất kỳ ai). Dán địa chỉ /exec vào `LINK_API` trong `assets/app.js`.
+- `KHOA` trong Code.gs = mã suy ra từ mật khẩu đăng nhập (không ghi mật khẩu); bản trong repo để trống.
+- Khách chỉ thấy tên hàng + giá, giữ nút mới hiện giá. Chưa mở: đóng sau 5 tiếng; đã mở: đóng sau 20 phút.

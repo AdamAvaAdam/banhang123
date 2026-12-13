@@ -1,10 +1,13 @@
 // Tra cứu hàng hóa: đọc 3 tab Google Sheets đã xuất bản (như app Sales Pro cũ), ghép tồn – giá – thông số theo mã.
 import { buildCatalog } from './sheets.mjs';
-import { open as unlockBox } from './lock.mjs';
+import { open as unlockBox, sha256 } from './lock.mjs';
 
 // Link Sheets được mã hóa bằng mật khẩu đăng nhập (assets/lock.mjs); không có mật khẩu thì không đọc được.
 const BOX = {"salt": "80741f6056a5a405d6b08b6386e4bcb6", "check": "5689186c2970f0e0", "data": "24f4f25c676497d89d380744da9b36a5b3f62f7ba1d4d8788c12dcd75a84343453db99806d0c7896e5dcd8e3f0a39cd6d4b7d2b427ae8927de054a4ca6ec158099c2da02cef4ac5e128831c85a62f83641aedb9210b37862db433b7892acc79b35c7f200a0a235dac5e50de88fbc5cd809c3bb039beee009fbe7a34fedd4fd2100d92c"};
-const KEY = 'vt-tracuu-k';
+const KEY = 'vt-tracuu-k', LKEY = 'vt-tracuu-lk';
+// Địa chỉ ứng dụng web Apps Script (apps-script/Code.gs) để tạo link xem giá cho khách. Để trống = chưa cài.
+const LINK_API = '';
+const linkKeyOf = pw => [...sha256(new TextEncoder().encode('vt-link|' + String(pw).normalize('NFC')))].map(b => b.toString(16).padStart(2, '0')).join('');
 let SRC = null;
 function setSources(base) {
   SRC = {
@@ -37,7 +40,7 @@ async function copy(t, msg) {
   toast(msg || 'Đã copy');
 }
 
-const S = { items: [], brand: '', limit: 80, open: new Set(), specOpen: new Set() };
+const S = { items: [], brand: '', limit: 80, open: new Set(), specOpen: new Set(), sel: new Map() };
 
 function useCatalog(c, at, note) {
   S.items = c.items;
@@ -45,7 +48,9 @@ function useCatalog(c, at, note) {
   $('dataTime').textContent = 'Dữ liệu lúc ' + hm(at);
   const w = [note, c.errors.length ? `Bỏ qua ${c.errors.length} dòng giá lỗi: ${c.errors.slice(0, 3).join('; ')}${c.errors.length > 3 ? '…' : ''}` : ''].filter(Boolean).join('\n');
   $('warn').hidden = !w; $('warn').textContent = w;
-  buildFilters(); render();
+  const valid = new Set(S.items.flatMap(it => it.programs.map(p => it.ma + '|' + p.id)));
+  for (const k of [...S.sel.keys()]) if (!valid.has(k)) S.sel.delete(k);
+  buildFilters(); render(); renderCart();
 }
 
 async function load() {
@@ -123,12 +128,15 @@ function stockBadge(it) {
 }
 function progRow(it, p) {
   const badges = [p.moi && el('span', { class: 'b new' }, 'CT mới'), p.giamSau && el('span', { class: 'b down' }, 'Giảm sâu'), p.reNhat && el('span', { class: 'b best' }, 'Rẻ nhất'), p.baoMom && el('span', { class: 'b verbal' }, 'Báo mồm'), p.cam && el('span', { class: 'b ban' }, 'Không gửi giá')];
-  return el('div', { class: 'prog' + (p.cam ? ' banned' : '') },
+  const k = it.ma + '|' + p.id;
+  const cb = el('input', { type: 'checkbox', checked: S.sel.has(k), disabled: p.cam, title: 'Chọn để gửi khách', 'aria-label': 'Chọn ' + cleanName(it.ten) });
+  cb.onchange = () => { cb.checked ? S.sel.set(k, { n: cleanName(it.ten), p: p.gia }) : S.sel.delete(k); renderCart(); cb.closest('.prog').classList.toggle('on', cb.checked); };
+  return el('label', { class: 'prog' + (p.cam ? ' banned' : '') + (S.sel.has(k) ? ' on' : '') }, cb,
     el('span', { class: 'gia' }, vnd(p.gia)),
     el('span', { class: 'pinfo' },
       el('span', { class: 'ctline' }, [p.maCT && 'CT ' + p.maCT, p.ngay && 'từ ' + dmy(p.ngay), p.ck && 'CK ' + vnd(p.ck)].filter(Boolean).join(' · '), ...badges),
       p.ghiChu ? el('span', { class: 'gnote' }, p.ghiChu) : null),
-    el('button', { type: 'button', class: 'mini', title: 'Copy tên hàng, giá, chương trình', onclick: () => copy(`${cleanName(it.ten)} - Giá: ${vnd(p.gia)}${p.maCT ? ' - CT ' + p.maCT : ''}${p.khach ? ' - ' + p.khach : ''}`, 'Đã copy: ' + cleanName(it.ten)) }, 'Copy'));
+    el('button', { type: 'button', class: 'mini', title: 'Copy tên hàng, giá, chương trình', onclick: e => e.preventDefault() || copy(`${cleanName(it.ten)} - Giá: ${vnd(p.gia)}${p.maCT ? ' - CT ' + p.maCT : ''}${p.khach ? ' - ' + p.khach : ''}`, 'Đã copy: ' + cleanName(it.ten)) }, 'Copy'));
 }
 function card(it) {
   const open = S.open.has(it.ma), def = defaultProg(it);
@@ -152,6 +160,42 @@ function render() {
   $('more').hidden = list.length <= S.limit;
 }
 
+// ---------- Link xem giá cho khách ----------
+function renderCart() { $('selCount').textContent = S.sel.size; $('cart').hidden = S.sel.size === 0; document.body.classList.toggle('has-cart', S.sel.size > 0); }
+$('selClear').onclick = () => { S.sel.clear(); renderCart(); render(); };
+$('makeLink').onclick = () => {
+  $('lkList').replaceChildren(...[...S.sel.values()].map(x => el('div', { class: 'pv' }, el('span', {}, x.n), el('b', {}, vnd(x.p)))));
+  $('lkResult').replaceChildren(); $('lkErr').textContent = ''; $('lkForm').hidden = false; $('lkCreate').hidden = false;
+  let has = false; try { has = !!localStorage.getItem(LKEY); } catch {}
+  $('lkPassWrap').hidden = has;
+  $('dlgLink').showModal();
+};
+$('lkCreate').onclick = async () => {
+  $('lkErr').textContent = '';
+  if (!LINK_API) { $('lkErr').textContent = 'Chưa cài phần tạo link (Apps Script). Báo anh Dũng.'; return; }
+  let key = null; try { key = localStorage.getItem(LKEY); } catch {}
+  if (!key) {
+    const pw = $('lkPass').value; if (!pw) { $('lkErr').textContent = 'Nhập mật khẩu.'; return; }
+    key = linkKeyOf(pw);
+  }
+  const count = Math.max(1, Math.min(50, parseInt($('lkCount').value, 10) || 1));
+  $('lkCreate').disabled = true; $('lkCreate').textContent = 'Đang tạo…';
+  try {
+    const r = await fetch(LINK_API, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key, count, items: [...S.sel.values()] }) });
+    const j = await r.json();
+    if (!j.ok) throw Error(j.error || 'Không tạo được link');
+    try { localStorage.setItem(LKEY, key); } catch {}
+    $('lkForm').hidden = true; $('lkCreate').hidden = true;
+    const rows = j.links.map((u, i) => el('div', { class: 'lkrow' }, el('span', { class: 'sub' }, j.links.length > 1 ? `Khách ${i + 1}` : 'Link'), el('input', { readonly: true, value: u }), el('button', { type: 'button', class: 'ghost small', onclick: ev => { copy(u, 'Đã copy link ' + (i + 1)); ev.target.textContent = 'Đã copy'; } }, 'Copy')));
+    $('lkResult').replaceChildren(el('p', { class: 'muted' }, `Mỗi link xem được 20 phút kể từ lúc khách mở. Chưa mở thì tự đóng lúc ${hm(j.closesUnopenedAt)}.`), ...rows,
+      j.links.length > 1 ? el('button', { type: 'button', class: 'ghost wide', onclick: () => copy(j.links.join('\n'), 'Đã copy tất cả link') }, 'Copy tất cả') : null);
+    if (j.links.length === 1) copy(j.links[0], 'Đã tạo và copy link');
+  } catch (e) {
+    if (/mật khẩu/i.test(e.message)) { try { localStorage.removeItem(LKEY); } catch {} $('lkPassWrap').hidden = false; }
+    $('lkErr').textContent = e.message === 'Failed to fetch' ? 'Không kết nối được Google. Thử lại.' : e.message;
+  } finally { $('lkCreate').disabled = false; $('lkCreate').textContent = 'Tạo link'; }
+};
+
 // ---------- Mật khẩu ----------
 function start() { document.body.classList.remove('locked'); $('gate').hidden = true; load(); }
 $('gateForm').onsubmit = e => {
@@ -161,12 +205,12 @@ $('gateForm').onsubmit = e => {
     const base = unlockBox(BOX, $('gatePass').value);
     btn.disabled = false;
     if (!base) { $('gateMsg').textContent = 'Sai mật khẩu.'; $('gatePass').select(); return; }
-    try { localStorage.setItem(KEY, base); } catch {}
+    try { localStorage.setItem(KEY, base); localStorage.setItem(LKEY, linkKeyOf($('gatePass').value)); } catch {}
     setSources(base); start();
   }, 30);
 };
 $('lockBtn').onclick = () => {
-  try { localStorage.removeItem(KEY); localStorage.removeItem(CACHE); } catch {}
+  try { localStorage.removeItem(KEY); localStorage.removeItem(LKEY); localStorage.removeItem(CACHE); } catch {}
   location.reload();
 };
 let savedBase = null; try { savedBase = localStorage.getItem(KEY); } catch {}

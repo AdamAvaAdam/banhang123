@@ -41,6 +41,24 @@
   <div id="list" class="list"></div>
   <div id="more" class="more" hidden><button class="ghost">Xem thêm</button></div>
 </section>
+<footer class="cart" id="cart" hidden>
+  <div><b id="selCount">0</b> mức giá đã chọn <button id="selClear" class="link" type="button">Bỏ chọn</button></div>
+  <div class="cart-actions"><button id="makeLink" type="button">Tạo link xem giá cho khách</button></div>
+</footer>
+<dialog id="dlgLink">
+  <form method="dialog">
+    <h2>Link xem giá cho khách</h2>
+    <p class="muted">Khách chỉ thấy tên hàng và giá, không có tên công ty, người gửi hay ngày giờ. Phải giữ nút mới hiện giá. Mở rồi thì 20 phút sau tự đóng; chưa mở thì 5 tiếng sau tự đóng.</p>
+    <div id="lkList" class="preview"></div>
+    <div id="lkForm">
+      <label>Số link (mỗi khách một link)<input id="lkCount" type="number" min="1" max="50" value="1" inputmode="numeric"></label>
+      <label id="lkPassWrap" hidden>Mật khẩu<input id="lkPass" type="password" autocomplete="current-password"></label>
+    </div>
+    <div id="lkResult"></div>
+    <p id="lkErr" class="error"></p>
+    <div class="actions end"><button value="cancel" class="ghost">Đóng</button><button type="button" id="lkCreate">Tạo link</button></div>
+  </form>
+</dialog>
 <div id="toast" class="toast" hidden></div>
 <script type="module" src="assets/app.js"></script>
 </body></html>
